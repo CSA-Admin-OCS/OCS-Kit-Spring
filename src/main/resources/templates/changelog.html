@@ -1,0 +1,67 @@
+<!DOCTYPE HTML>
+<!-- Changelog: src/main/resources/CHANGELOG.md, rendered by system/ChangelogRenderer (the text is escaped first, so
+     th:utext only shows the little HTML the renderer adds). Same layout as the OCS-Kit-Flask backend's Changelog. -->
+<html xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" xmlns:th="http://www.thymeleaf.org"
+    layout:decorate="~{layouts/kit}" lang="en">
+
+<head>
+    <title>Changelog</title>
+    <th:block layout:fragment="style">
+    <style>
+        .cl-wrap { max-width: 62rem; }
+        .cl-jump a { display: inline-block; margin: 0 .4rem .4rem 0; }
+        .cl-side { color: var(--muted); font-size: .92rem; }
+        @media (min-width: 768px) { .cl-side > div { position: sticky; top: 1rem; } }
+        .cl-side time { display: block; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+        .cl-release h2 { font-size: 1.35rem; margin-bottom: .6rem; scroll-margin-top: 1rem; }
+        .cl-release h2 a.cl-anchor { color: var(--muted); text-decoration: none; margin-left: .4rem; font-weight: 400; }
+        .cl-release h3 { font-size: 1rem; margin: 1.2rem 0 .5rem; }
+        .cl-release p { margin-bottom: .5rem; }
+        .cl-release li { margin-bottom: .25rem; }
+        .cl-release code { overflow-wrap: anywhere; }
+        .cl-release > :last-child { margin-bottom: 0; }
+        .cl-area { display: inline-block; border: 1px solid var(--border); border-radius: 1rem; padding: 0 .6rem; margin: 0 .3rem .3rem 0; font-size: .8rem; color: var(--muted); }
+        /* the labels are white on a dark enough colour to read in light and dark mode */
+        .cl-tag { display: inline-block; border-radius: .25rem; padding: .05rem .45rem; font-size: .75rem; font-weight: 600; color: #fff; background: #495057; }
+        .cl-added { background: #146c43; }
+        .cl-changed { background: #0a58ca; }
+        .cl-fixed { background: #6f42c1; }
+        .cl-removed, .cl-known { background: #8a4b00; }
+        .cl-security, .cl-breaking { background: #b02a37; }
+    </style>
+    </th:block>
+</head>
+
+<body>
+<th:block layout:fragment="body">
+<div class="container cl-wrap py-4">
+    <h1 class="page-text">Changelog</h1>
+    <div class="page-text mb-3" th:utext="${introduction}">Introduction</div>
+    <nav class="cl-jump mb-4" aria-label="Releases">
+        <!-- one button a day, to its first entry -->
+        <a th:each="day : ${days}" class="btn btn-sm btn-outline-secondary" th:href="'#' + ${day.value}" th:text="${day.key}">date</a>
+    </nav>
+
+    <section class="row mb-4" th:each="s : ${sections}">
+        <div class="col-md-3 cl-side mb-2">
+            <div th:if="${s.date != null}">
+                <time th:datetime="${s.date}" th:text="${s.date}">date</time>
+                <span class="cl-tag" th:text="${s.version}">version</span>
+                <span th:if="${s.breaking > 0}" class="cl-tag cl-breaking" th:text="${s.breaking + ' breaking'}">breaking</span>
+            </div>
+        </div>
+        <article class="col-md-9">
+            <div class="card">
+                <div class="card-body p-4 cl-release">
+                    <h2 th:id="${s.id}"><span th:utext="${s.titleHtml}">Title</span><a class="cl-anchor" th:href="'#' + ${s.id}" aria-label="Link to this entry">#</a></h2>
+                    <div th:if="${!#lists.isEmpty(s.areas)}"><span th:each="area : ${s.areas}" class="cl-area" th:text="${area}">area</span></div>
+                    <div th:utext="${s.bodyHtml}">Body</div>
+                </div>
+            </div>
+        </article>
+    </section>
+</div>
+</th:block>
+</body>
+
+</html>

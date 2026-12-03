@@ -1,0 +1,74 @@
+/* The colours of light and dark mode, and the navbar that every admin page shares (templates/layouts/nav.html).
+   <html data-theme="light|dark"> comes from the switch in the navbar (kept in localStorage as "theme"), else from the
+   system setting. Pages made with layouts/kit.html also load theme.css, which applies these colours to the whole page;
+   the older pages keep their own dark style (assets/css/style.css) and use only the navbar part of this file.
+   Adapted from the OCS-Kit-Flask backend's static/css/theme.css so both backends look the same. */
+
+:root {
+    color-scheme: light;
+    --page-bg: #f5f6f8;
+    --page-band: #e4e8ee;   /* the quiet shade at the top of every page, fading into --page-bg */
+    --bg-dot: rgba(55, 75, 105, .20);   /* the interactive grid behind the page (static/js/background.js) */
+    --bg-accent: #2f66c4;
+    --surface: #ffffff;
+    --surface-2: #f4f6f9;
+    --input-bg: #ffffff;
+    --text: #1f2933;
+    --muted: #5c6773;
+    --border: #d9dee5;
+    --link: #0b5ed7;
+    --code: #a3124f;
+    --nav-bg: #dfe5ee;
+    --nav-text: rgba(31, 41, 51, .78);
+    --nav-text-hover: #000;
+    --nav-icon: #1f2933;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    --page-bg: #0f1623;
+    --page-band: #1a2436;
+    --bg-dot: rgba(165, 188, 222, .17);
+    --bg-accent: #6ea8fe;
+    --surface: #13243b;
+    --surface-2: #1a2f4d;
+    --input-bg: #0f1d33;
+    --text: #e8eef6;
+    --muted: #a3b3c6;
+    --border: #2d4468;
+    --link: #8bbcff;
+    --code: #ffb0d3;
+    --nav-bg: #0e1b30;
+    --nav-text: rgba(255, 255, 255, .78);
+    --nav-text-hover: #fff;
+    --nav-icon: #e8eef6;
+}
+
+/* ---- the navbar, in both themes ---------------------------------------------------------------------------------- */
+.navbar.bg-secondary { background-color: var(--nav-bg) !important; border-bottom: 1px solid var(--border); }
+.navbar-light .navbar-brand, .navbar-light .navbar-brand:hover { color: var(--text); }
+.navbar-light .navbar-nav .nav-link { color: var(--nav-text); }
+.navbar-light .navbar-nav .nav-link:hover, .navbar-light .navbar-nav .nav-link:focus { color: var(--nav-text-hover); }
+.navbar .link-dark { color: var(--text) !important; }
+
+/* On a phone the search box, the user name and the switch must fit on one line without widening the page. */
+@media (max-width: 575px) {
+    .navbar #search { width: 6.5rem; }
+    .navbar-brand { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long ORG_NAME shortens instead of widening the page */
+    .navbar .px-3 { padding-left: .5rem !important; padding-right: .5rem !important; }
+}
+
+/* ---- the sun / moon switch in the navbar ------------------------------------------------------------------------- */
+.theme-toggle i { font-size: .95rem; color: var(--nav-icon); }
+.theme-toggle .form-check-input { cursor: pointer; }
+
+/* the Data menu's sub-menus open to the side */
+.dropdown-submenu { position: relative; }
+.dropdown-submenu > .dropdown-menu { position: absolute; top: -.5rem; left: 100%; margin-top: 0; }
+.dropdown-submenu > .dropdown-toggle::after { float: right; margin-top: .6em; transform: rotate(-90deg); }
+.dropdown-submenu:hover > .dropdown-menu, .dropdown-submenu.show > .dropdown-menu { display: block; }
+.navbar .brand-mark { height: 34px; width: auto; margin-right: .5rem; }
+
+[data-theme="dark"] .navbar-toggler { border-color: rgba(255, 255, 255, .35); }
+[data-theme="dark"] .navbar-toggler-icon { filter: invert(1); }
+

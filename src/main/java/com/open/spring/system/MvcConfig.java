@@ -22,6 +22,8 @@ public class MvcConfig implements WebMvcConfigurer {
     @Override
     public void addViewControllers(@NonNull ViewControllerRegistry registry) {
         registry.addViewController("/login").setViewName("login");
+        // The Home page (SiteController) at the site's root; a forward, so the address stays /
+        registry.addViewController("/").setViewName("forward:/home");
     }
 
     @Bean

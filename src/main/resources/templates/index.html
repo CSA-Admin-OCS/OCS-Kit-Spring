@@ -1,130 +1,134 @@
 <!DOCTYPE HTML>
-<!-- Signals to the Layout Dialect which layout should be used to decorate this View -->
-<html xmlns:layout="http://www.w3.org/1999/xhtml" xmlns:th="http://www.w3.org/1999/xhtml"
-    layout:decorate="~{layouts/base}" lang="en">
+<!-- Home: what this backend is, the organization and kit, what is switched on, this person's tools and the API.
+     Filled by system/SiteController. Same layout as the OCS-Kit-Flask backend's home page. -->
+<html xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" xmlns:th="http://www.thymeleaf.org"
+    layout:decorate="~{layouts/kit}" lang="en">
 
-<!-- page style -->
-<th:block layout:fragment="style" th:remove="tag">
-    <style>
-        /* Ensures the images in the cards are responsive and maintain their aspect ratio */
-        .card-img-top {
-            width: 100%;
-            /* Makes the image fill the width of the container */
-            height: auto;
-            /* Maintains the aspect ratio of the image */
-            object-fit: cover;
-            /* Ensures the image covers the container without stretching */
-        }
+<head>
+    <title>Home</title>
+</head>
 
-        /* Aligns and spaces the cards within a flex container */
-        .card-deck {
-            display: flex;
-            justify-content: center;
-            /* Centers the cards horizontally */
-            gap: 20px;
-            /* Adds space between the cards */
-        }
+<body>
+<th:block layout:fragment="body">
+<div class="container py-5">
 
-        /* Ensures the center card takes up available space and is positioned in the center */
-        .center-card {
-            order: 0;
-            /* Ensures the Java card appears in the center */
-            flex: 1;
-            /* Makes this card take up available space */
-        }
-
-        /* Styles the other two cards (Spring and POJO) in a vertical stack */
-        .other-cards {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-    </style>
-</th:block>
-
-<!-- page title -->
-<th:block layout:fragment="title" th:remove="tag">Spring 2025</th:block>
-
-<!-- define removable layout to change default header-->
-<th:block layout:fragment="removable-header" th:remove="tag"></th:block>
-
-<!-- define removable layout to change default body-->
-<th:block layout:fragment="removable-body" th:remove="tag"><!-- Start of body content specific to the page -->
-    <div class="px-5 py-5 mx-auto">
-        <h1><strong>Java Home Page</strong></h1>
-        <div class="card-deck">
-            <!-- Left Column: Spring -->
-            <div class="col-4 other-cards">
-                <div class="card text-light bg-primary">
-                    <img class="card-img-top" th:src="@{/images/spring.png}" alt="Spring Development" height="250">
-                    <div class="card-body">
-                        <h5 class="card-title">What is Spring?</h5>
-                        <p class="card-text">
-                        <ol>
-                            <li>Spring Framework is the most popular application development framework in Java.</li>
-                            <li>Spring Boot helps to create stand-alone applications with minimal configuration.</li>
-                            <li>Spring MVC is a web framework based on the Model-View-Controller pattern under the
-                                Spring framework.</li>
-                            <li>ThymeLeaf is a server-side Java template engine that supports HTML5 JVM web development
-                                and integrates with Spring Framework.</li>
-                        </ol>
-                        </p>
-                        <a href="https://spring.io/guides/tutorials/rest" class="btn btn-secondary">Spring + Restful</a>
-                    </div>
-                </div>
+    <!-- What this is, and the state it is in -->
+    <div class="card mb-4">
+        <div class="brand-banner rounded-top border-bottom">
+            <img th:src="@{/assets/kit/ocs_backend_logo.png}" alt="" class="brand-logo-light" style="max-height: 190px">
+            <img th:src="@{/assets/kit/ocs_backend_logo_dark.png}" alt="" class="brand-logo-dark" style="max-height: 190px">
+        </div>
+        <div class="card-body p-4">
+            <h1 class="visually-hidden">OCS-in-a-Kit Backend (Spring)</h1>
+            <p class="lead mb-3">
+                The service behind your site: accounts and sign-in, roles, the features your kit turns on, and the
+                data each feature stores. This is the Spring backend; it answers the same requests as the Flask one.
+            </p>
+            <p class="mb-3">
+                <th:block th:if="${!#strings.isEmpty(orgName)}"><span class="text-muted">Organization</span> <span class="badge bg-dark fs-6 me-2" th:text="${orgName}">Org</span></th:block>
+                <span class="text-muted">Kit</span> <span class="badge bg-primary fs-6" th:text="${kitName}">Kit</span>
+                <span th:if="${customized}" class="badge bg-info text-dark fs-6">customized</span>
+                <span class="badge bg-secondary fs-6 ms-2" th:text="${featureCount + ' features on'}">features on</span>
+            </p>
+            <div th:if="${degraded}" class="alert alert-warning" role="alert">
+                The backend cannot read its saved kit settings right now, so only the always-on features are running.
+                It retries and recovers by itself.
             </div>
-
-            <!-- Center Column: Java (Main focus) -->
-            <div class="col-4 center-card">
-                <div class="card text-light bg-primary">
-                    <img class="card-img-top" th:src="@{/images/java.png}" alt="Java Development" height="250">
-                    <div class="card-body">
-                        <h5 class="card-title">What should Java Developers learn?</h5>
-                        <p class="card-text">
-                        <ol>
-                            <li>Java 11-17 is used for PBL. Java 8 is often the College Board standard. Features like
-                                Reactive Streams, HTTP2 client, JShell, and React JS are more recent than Java 8.</li>
-                            <li>GitHub: Learning to manage code changes, branches, pull requests, and more is crucial.
-                            </li>
-                            <li>DevOps in development: Java developers should be familiar with managing environments and
-                                automation tools like Git, Maven, and Docker.</li>
-                            <li>REST and Microservices with Spring: Learn how to create and consume RESTful APIs
-                                effectively.</li>
-                        </ol>
-                        </p>
-                        <a href="https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api?apiVersion=2022-11-28"
-                            class="btn btn-secondary">How to: RESTful API</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column: POJO -->
-            <div class="col-4 other-cards">
-                <div class="card text-light bg-primary">
-                    <img class="card-img-top" th:src="@{/images/pojo.png}" alt="Java Persistence" height="250">
-                    <div class="card-body">
-                        <h5 class="card-title">How do you create Persistent data?</h5>
-                        <p class="card-text">
-                        <ol>
-                            <li>The Java Persistence API (JPA) provides a query language for CRUD operations on objects
-                                in a database.</li>
-                            <li>Beans, Controller Code, and Business Logic interact with JPA to manage data flow to and
-                                from the database.</li>
-                            <li>Object-Relational Mapping (ORM) maps Java classes (entities) to a relational database
-                                structure.</li>
-                            <li>Plain Old Java Objects (POJO) are the basic building blocks of JPA and ORM. These
-                                classes are typically annotated with @Entity to mark them as persistent data classes.
-                            </li>
-                        </ol>
-                        </p>
-                        <a href="https://docs.spring.io/spring-data/jpa/docs/current-SNAPSHOT/reference/html/#reference"
-                            class="btn btn-secondary">Spring + JPA</a>
-                    </div>
-                </div>
-            </div>
+            <p th:if="${signedIn}" class="mb-3">Signed in as <strong th:text="${userName}">name</strong> (<span th:text="${userRole}">role</span>).</p>
+            <a th:unless="${signedIn}" th:href="@{/login}" class="btn btn-primary me-2">Sign in</a>
+            <a th:href="@{/help}" class="btn btn-outline-primary">Learn how to use every feature (Q&amp;A)</a>
+            <a th:href="@{/changelog}" class="btn btn-outline-primary ms-1">What changed (Changelog)</a>
         </div>
     </div>
-    <!-- End of body content specific to the page -->
+
+    <!-- What it does -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <h5 class="card-title">Accounts and sign-in</h5>
+                <p class="card-text">People sign in with a username and password. The browser gets a session for these
+                    pages and an httpOnly token cookie (JWT) for the API under <code>/api</code>.</p>
+            </div></div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <h5 class="card-title">Roles</h5>
+                <p class="card-text">Every account has a role:
+                    <strong th:text="${adminLabel}">Admin</strong> (runs the site),
+                    <strong th:text="${staffLabel}">Staff</strong> (day-to-day work) and
+                    <strong th:text="${memberLabel}">Member</strong> (everyone else; new sign-ups get
+                    <span th:text="${signupLabel}">Member</span>). The kit sets the names; the access behind them is the same in every kit.</p>
+            </div></div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <h5 class="card-title">Who may do what</h5>
+                <p class="card-text">The access policy lives in one place, <code>SecurityConfig</code>. A request it
+                    does not list needs a signed-in account, and the kit settings need an
+                    <span th:text="${adminLabel}">Admin</span>.</p>
+            </div></div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <h5 class="card-title">Features by kit</h5>
+                <p class="card-text">A kit is a preset list of features. A feature that is off answers 404 and keeps
+                    its data, so turning it back on loses nothing.</p>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- What is switched on in this kit -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Running in this kit</h5>
+            <p class="mb-2" th:each="group : ${featureGroups}">
+                <span class="text-muted me-2" th:text="${group.category}">Category</span>
+                <span th:each="feature : ${group.features}" class="badge bg-light text-dark border me-1" th:text="${feature}">Feature</span>
+            </p>
+            <p class="small text-muted mb-0">The same list, as JSON, is at <a th:href="@{/api/kit}"><code>/api/kit</code></a>.</p>
+        </div>
+    </div>
+
+    <!-- The Business and Education sites -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">For the Business and Education sites</h5>
+            <p class="card-text">The pages of both sites call these, with the same answers as the Flask backend.</p>
+            <ul class="mb-0">
+                <li><b>Brand</b>: <code>GET /api/kit/brand</code>, set by an <span th:text="${adminLabel}">Admin</span> with <code>PUT /api/kit/admin/brand</code>.</li>
+                <li><b>Events calendar</b>: <code>/api/calendar/events</code><span th:unless="${#lists.contains(enabled, 'calendar')}" class="badge bg-secondary ms-1">off in this kit</span></li>
+                <li><b>Analytics</b>: <code>/api/usage/track</code> and <code>/api/usage/summary</code><span th:unless="${#lists.contains(enabled, 'analytics')}" class="badge bg-secondary ms-1">off in this kit</span></li>
+                <li><b>Resumes</b>: <code>/api/resume</code><span th:unless="${#lists.contains(enabled, 'resume')}" class="badge bg-secondary ms-1">off in this kit</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Pages this person may open -->
+    <div class="card mb-4" th:if="${!#lists.isEmpty(tools)}">
+        <div class="card-body">
+            <h5 class="card-title">Your tools</h5>
+            <a th:each="tool : ${tools}" th:href="@{${tool.href}}" class="btn btn-outline-primary me-2 mb-2" th:text="${tool.label}">Tool</a>
+        </div>
+    </div>
+
+    <!-- For developers -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Try the API</h5>
+            <p class="card-text">Everything the sites do goes through the REST API under <code>/api</code>.</p>
+<pre class="bg-dark text-light rounded p-3 mb-0"><code th:text="|# what this backend is running
+curl ${apiBase}/api/kit
+
+# sign in (the cookie is saved in &quot;jar&quot;), then ask who you are
+curl -c jar -X POST ${apiBase}/authenticate \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;uid&quot;: &quot;your-uid&quot;, &quot;password&quot;: &quot;your-password&quot;}'
+curl -b jar ${apiBase}/api/person/get|">curl /api/kit</code></pre>
+        </div>
+    </div>
+
+</div>
 </th:block>
+</body>
 
 </html>
