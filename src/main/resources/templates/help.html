@@ -1,0 +1,268 @@
+<!DOCTYPE HTML>
+<!-- Q&A: how to use every feature of the Spring backend. Filled by system/SiteController.
+     Same layout as the OCS-Kit-Flask backend's Q&A page: a card per area, a <details> per question, and a search box. -->
+<html xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" xmlns:th="http://www.thymeleaf.org"
+    layout:decorate="~{layouts/kit}" lang="en">
+
+<head>
+    <title>Q&amp;A</title>
+    <th:block layout:fragment="style">
+    <style>
+        .qa summary { cursor: pointer; }
+        .qa:last-child { border-bottom: 0 !important; }
+        .qa-body pre { white-space: pre-wrap; }
+    </style>
+    </th:block>
+</head>
+
+<body>
+<th:block layout:fragment="body">
+<div class="container py-5">
+
+    <div class="card mb-4">
+        <div class="card-body p-4">
+            <h1 class="display-6"><strong>How to use the backend</strong></h1>
+            <p class="lead mb-3">Questions and answers for every feature of the OCS-in-a-Kit Spring backend. Open a question to read the answer.</p>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <input id="qa-search" type="search" class="form-control" style="max-width: 24rem" placeholder="Search the questions" aria-label="Search the questions">
+                <a th:href="@{/}" class="btn btn-outline-secondary">Back to the home page</a>
+                <a th:href="@{/changelog}" class="btn btn-outline-primary">What changed? Changelog</a>
+            </div>
+            <p class="small mt-3 mb-0">
+                Jump to:
+                <a href="#start">Getting started</a> &middot;
+                <a href="#accounts">Accounts</a> &middot;
+                <a href="#kit">Kits and features</a> &middot;
+                <a href="#sites">Business and Education sites</a> &middot;
+                <a href="#run">Running it</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Getting started -->
+    <div class="card mb-4 qa-section" id="start">
+        <div class="card-header"><strong>Getting started</strong></div>
+        <div class="card-body py-2">
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">What is this backend?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">The service behind your site. It keeps the accounts, signs people in, decides who may do what, and stores the
+                    data each feature needs. The pages you open here are for the people who run the site; the rest of your site talks to it
+                    through the REST API under <code>/api</code>. It is the Spring twin of the Flask backend: a Pages site can use either.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I sign in?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p>On these pages, use <a th:href="@{/login}">Login</a>. From code, send your username and password:</p>
+<pre class="bg-dark text-light rounded p-3"><code th:text="|curl -c jar -X POST ${apiBase}/authenticate \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;uid&quot;: &quot;your-uid&quot;, &quot;password&quot;: &quot;your-password&quot;}'
+curl -b jar ${apiBase}/api/person/get|">curl</code></pre>
+                    <p class="mb-0">The first call saves the httpOnly token cookie in <code>jar</code>; the second asks who you are. A wrong password answers 401.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I sign out?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">On these pages, use <b>Logout</b> in the top-right menu. From code, <code>POST /api/logout</code> clears the token and session cookies.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">What are the roles?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p>Every account has a role, and this kit calls them
+                    <b th:text="${adminLabel}">Admin</b> (runs the site and is the only one who can change features and the brand),
+                    <b th:text="${staffLabel}">Staff</b> (day-to-day work: grading, approvals, the usage numbers, anyone's calendar events) and
+                    <b th:text="${memberLabel}">Member</b> (a regular user). New sign-ups get <b th:text="${signupLabel}">Member</b>.</p>
+                    <p class="mb-0">Behind the names are the same Spring roles in every kit: <code>ROLE_ADMIN</code>, <code>ROLE_TEACHER</code>
+                    (the staff role) and <code>ROLE_STUDENT</code> (the member role). A kit only changes the labels people see.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I switch between light and dark mode?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">Use the sun and moon switch at the right of the top bar: on is dark, off is light. The first time, the pages
+                    follow your computer's setting. After you choose, your browser remembers it on every page. It is a setting of your own
+                    browser, so it changes nothing for other people.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">What makes a good password?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">At least 8 characters with an uppercase letter, a lowercase letter, a number and one of
+                    <code>` ~ ! @ # $ % ^ &amp; * ( )</code>. Anything weaker is refused. Flask and Pages use the same rule.</p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- Accounts -->
+    <div class="card mb-4 qa-section" id="accounts">
+        <div class="card-header"><strong>Accounts and profiles</strong></div>
+        <div class="card-body py-2">
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How does someone sign up?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p>With the <a th:href="@{/mvc/person/create}">Sign Up</a> page, or from code:</p>
+<pre class="bg-dark text-light rounded p-3"><code th:text="|curl -X POST ${apiBase}/api/person/create -H 'Content-Type: application/json' \
+  -d '{&quot;name&quot;: &quot;Ada Lovelace&quot;, &quot;uid&quot;: &quot;ada&quot;, &quot;email&quot;: &quot;ada@example.org&quot;, &quot;password&quot;: &quot;Sup3r!secret&quot;}'|">curl</code></pre>
+                    <p class="mb-0">The account gets the kit's sign-up role. If sign-ups are limited to some email domains
+                    (<code>ALLOWED_EMAIL_DOMAINS</code> in <code>.env</code>), the Sign Up page refuses other addresses.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I see and change my own account?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0"><code>GET /api/person/get</code> returns your account. On these pages, open your account from
+                    <a th:href="@{/mvc/person/update/user}">Update my account</a>. Only an <span th:text="${adminLabel}">Admin</span> can change
+                    someone else's account or role, from <a th:href="@{/mvc/person/read}">People</a>.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I find someone's account from code?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0"><code>GET /api/person/uid/{uid}</code> answers for anyone, so a site can show a name. Lists of people need a
+                    signed-in account.</p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- Kits and features -->
+    <div class="card mb-4 qa-section" id="kit">
+        <div class="card-header"><strong>Kits and features</strong></div>
+        <div class="card-body py-2">
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">What is a kit, and which one is this?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">A kit is a preset list of features: <b>Vanilla</b> (accounts only), <b>Education</b> (a full classroom) and
+                    <b>Business</b> (for organizations: AI chatbot, posts, calendar, analytics, resumes). This site runs
+                    <b th:text="${kitName}">kit</b> with <span th:text="${featureCount}">0</span> features on.
+                    <code>GET /api/kit</code> says the same, as JSON, to anyone.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I turn a feature on or off? (<span th:text="${adminLabel}">Admin</span>)</summary>
+                <div class="qa-body pt-2 pb-1">
+<pre class="bg-dark text-light rounded p-3"><code th:text="|curl -b jar -X PUT ${apiBase}/api/kit/admin/features -H 'Content-Type: application/json' \
+  -d '{&quot;features&quot;: {&quot;finance-sim&quot;: true, &quot;hallpass&quot;: false}}'
+curl -b jar -X DELETE ${apiBase}/api/kit/admin/features/finance-sim   # let the kit decide again|">curl</code></pre>
+                    <p class="mb-0">It applies at once, with no restart. A feature that is off answers 404 and keeps its data, so turning it back on loses nothing.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I switch the whole kit? (<span th:text="${adminLabel}">Admin</span>)</summary>
+                <div class="qa-body pt-2 pb-1">
+<pre class="bg-dark text-light rounded p-3"><code th:text="|curl -b jar -X PUT ${apiBase}/api/kit/admin/kit -H 'Content-Type: application/json' -d '{&quot;kit&quot;: &quot;education&quot;}'
+curl -b jar -X DELETE ${apiBase}/api/kit/admin/kit   # back to KIT and FEATURES in .env|">curl</code></pre>
+                    <p class="mb-0">A switch clears every per-feature change and never touches accounts or data: only the role labels and which features answer change.</p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- Business and Education sites -->
+    <div class="card mb-4 qa-section" id="sites">
+        <div class="card-header"><strong>Business and Education sites</strong></div>
+        <div class="card-body py-2">
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I set the site's name and logo? (<span th:text="${adminLabel}">Admin</span>)</summary>
+                <div class="qa-body pt-2 pb-1">
+<pre class="bg-dark text-light rounded p-3"><code th:text="|curl -b jar -X PUT ${apiBase}/api/kit/admin/brand -H 'Content-Type: application/json' \
+  -d '{&quot;name&quot;: &quot;Acme&quot;, &quot;tagline&quot;: &quot;Work together&quot;, &quot;logo_url&quot;: &quot;/images/logo.png&quot;}'|">curl</code></pre>
+                    <p class="mb-0">The fields are <code>name</code>, <code>tagline</code>, <code>hero_text</code>, <code>logo_url</code> and
+                    <code>hero_image_url</code>; send only what changes, and <code>""</code> clears one. Images must be <code>https://</code>
+                    or a path on the site. <code>GET /api/kit/brand</code> reads it for anyone, and <code>DELETE /api/kit/admin/brand</code>
+                    goes back to unbranded.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How does the events calendar work?</summary>
+                <div class="qa-body pt-2 pb-1">
+<pre class="bg-dark text-light rounded p-3"><code th:text="|curl -b jar '${apiBase}/api/calendar/events?start=2026-12-01&amp;end=2026-12-31T23:59'
+curl -b jar -X POST ${apiBase}/api/calendar/events -H 'Content-Type: application/json' \
+  -d '{&quot;title&quot;: &quot;Standup&quot;, &quot;start&quot;: &quot;2026-12-03T09:30&quot;, &quot;end&quot;: &quot;2026-12-03T09:45&quot;, &quot;location&quot;: &quot;Room 1&quot;}'|">curl</code></pre>
+                    <p class="mb-0">Everyone signed in sees every event and adds their own. An event's author,
+                    <span th:text="${staffLabel}">Staff</span> and <span th:text="${adminLabel}">Admin</span> can change or delete it with
+                    <code>PUT</code> or <code>DELETE /api/calendar/events/{id}</code>. Times have no time zone: 09:30 is 09:30 for everyone.
+                    <span th:unless="${#lists.contains(enabled, 'calendar')}" class="badge bg-secondary">Calendar is off in this kit</span></p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I see how the site is used? (<span th:text="${staffLabel}">Staff</span>)</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">The sites record each page a signed-in person opens with <code>POST /api/usage/track</code> (the same page
+                    within a minute counts once). <code>GET /api/usage/summary?days=14</code> gives totals, a day-by-day series, the top pages
+                    and the most active people, for 1 to 90 days.
+                    <span th:unless="${#lists.contains(enabled, 'analytics')}" class="badge bg-secondary">Analytics is off in this kit</span></p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do resumes work?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">Everyone keeps one resume: <code>GET</code>, <code>PUT</code> (the whole document) and <code>DELETE /api/resume</code>.
+                    <code>GET /api/resume/people</code> lists who has written one, and <code>GET /api/resume/{uid}</code> reads one. A resume has a
+                    headline, summary, location, skills, experience, education and links (<code>https://</code> only).
+                    <span th:unless="${#lists.contains(enabled, 'resume')}" class="badge bg-secondary">Resume builder is off in this kit</span></p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- Running it -->
+    <div class="card mb-4 qa-section" id="run">
+        <div class="card-header"><strong>Running it</strong></div>
+        <div class="card-body py-2">
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">How do I start it?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">Copy <code>.env.example</code> to <code>.env</code>, set at least <code>JWT_SECRET</code>, the three account
+                    passwords, <code>CORS_ORIGINS</code> and <code>KIT</code>, then <code>docker compose up -d --build</code>. The API is on
+                    port 8585. The first start creates the database in <code>./volumes</code> and the seed accounts.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">My Pages site cannot reach the API. What do I check?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">The site's address must be in <code>CORS_ORIGINS</code>, exactly (scheme, host and port). On plain
+                    <code>http://localhost</code> the browser drops secure cookies, so for local testing set the <code>jwt.cookie.*</code>
+                    lines at the bottom of <code>.env</code>.</p>
+                </div>
+            </details>
+            <details class="qa border-bottom py-2">
+                <summary class="fw-semibold">Where are the backups?</summary>
+                <div class="qa-body pt-2 pb-1">
+                    <p class="mb-0">On shutdown the server writes a full export to <code>volumes/backups/</code>, keeping the latest few, so
+                    they survive replacing the container. Back up <code>./volumes</code> before an upgrade.</p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+</div>
+</th:block>
+
+<th:block layout:fragment="script">
+<script>
+// Filter the questions as you type; a section with no match is hidden, and matching questions open
+(function () {
+    const box = document.getElementById("qa-search");
+    box.addEventListener("input", function () {
+        const text = box.value.trim().toLowerCase();
+        document.querySelectorAll(".qa").forEach(function (item) {
+            const hit = !text || item.textContent.toLowerCase().includes(text);
+            item.style.display = hit ? "" : "none";
+            item.open = Boolean(text) && hit;
+        });
+        document.querySelectorAll(".qa-section").forEach(function (card) {
+            const any = Array.from(card.querySelectorAll(".qa")).some(function (item) { return item.style.display !== "none"; });
+            card.style.display = any ? "" : "none";
+        });
+    });
+})();
+</script>
+</th:block>
+</body>
+
+</html>

@@ -205,6 +205,28 @@ seconds. An empty database is not a failure: `KIT`/`FEATURES` apply.
    if two features claim the same package or prefix, or if the catalog drifted from the
    canonical one.
 
+## Business and Education site APIs
+
+The Business and Education Pages sites call these endpoints. They have the same paths, JSON
+fields, rules and `{"message": "..."}` errors as the Flask backend, so a site can use either
+backend. Times are floating ISO 8601 (`2026-12-01T09:30:00`), with no time zone.
+
+| Endpoint | Who | Feature |
+|---|---|---|
+| `GET /api/kit/brand` | anyone | core |
+| `PUT`, `DELETE /api/kit/admin/brand` | admin | core |
+| `GET /api/calendar/events?start=&end=`, `POST /api/calendar/events` | signed in | calendar |
+| `PUT`, `DELETE /api/calendar/events/{id}` | the event's author, staff, admin | calendar |
+| `POST /api/usage/track` | signed in | analytics |
+| `GET /api/usage/summary?days=` | staff, admin | analytics |
+| `GET`, `PUT`, `DELETE /api/resume`; `GET /api/resume/people`; `GET /api/resume/{uid}` | signed in | resume |
+
+"Staff" is `ROLE_TEACHER`, labelled Teacher in Education and Manager in Business. The
+classroom calendar (`mvc/slack`) keeps its own routes. Its plain `GET /api/calendar/events`
+still answers when no `start` is given. The older `GET/POST /api/resume/me` is unchanged. The
+tables (`brand_setting`, `team_calendar_events`, `usage_events`, `member_resumes`) are created
+on first use on a database made before them.
+
 ## Backups
 
 On shutdown the server writes a full database export to `volumes/backups/backup_<time>.json`

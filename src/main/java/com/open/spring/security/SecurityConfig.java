@@ -102,6 +102,8 @@ public class SecurityConfig {
                         // Changing features and reading setup status is admin-only.
                         .requestMatchers("/api/kit/admin", "/api/kit/admin/**").hasAuthority("ROLE_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/kit").permitAll()
+                        // The site's brand (name, logo, welcome text) - public: the home page shows it to everyone.
+                        .requestMatchers(HttpMethod.GET, "/api/kit/brand").permitAll()
                         // Admin-only writes are listed FIRST: rules are first-match-wins, and a
                         // method-less permitAll on /api/person/create would otherwise also permit
                         // DELETE and PUT on that path, shadowing the ROLE_ADMIN rules below.
@@ -255,6 +257,7 @@ public class SecurityConfig {
         policy.put("/authenticate", "permitAll");
         policy.put("POST /authenticate", "permitAll");
         policy.put("GET /api/kit", "permitAll");
+        policy.put("GET /api/kit/brand", "permitAll");
         policy.put("/api/kit/admin/**", "ROLE_ADMIN");
         policy.put("/api/person/create", "permitAll");
         policy.put("/api/person/create/", "permitAll");

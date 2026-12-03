@@ -108,6 +108,11 @@ public class MvcSecurityConfig {
                 // arrives as a REQUEST dispatch and is still covered by the rules below.
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                 .requestMatchers(HttpMethod.GET, "/images/kit_logo.svg").permitAll()
+                // The pages that introduce the backend (system/SiteController) are open to anyone, like the Flask
+                // backend's Home, Q&A and Changelog; they list a signed-in person's tools only for that person.
+                .requestMatchers(HttpMethod.GET, "/", "/home", "/help", "/changelog").permitAll()
+                // Stylesheets, scripts and images shipped in the jar, so the login and public pages are styled
+                .requestMatchers(HttpMethod.GET, "/assets/**", "/images/**").permitAll()
                 .requestMatchers("/mvc/person/search/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/mvc/person/create").permitAll()
                 .requestMatchers(HttpMethod.POST, "/mvc/person/create").permitAll()

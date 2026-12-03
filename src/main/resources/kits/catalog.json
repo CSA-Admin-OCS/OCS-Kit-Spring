@@ -101,7 +101,7 @@
       },
       "spring": {
         "packages": ["mvc.person", "mvc.groups", "mvc.identity", "mvc.userPreferences", "mvc.backups", "mvc.extract", "mvc.generic", "mvc.table", "mvc.S3uploads", "mvc.dbFix", "system", "security"],
-        "paths": ["/authenticate", "/api/logout", "/api/person", "/api/people", "/api/{sid}", "/mvc/person", "/api/groups", "/mvc/groups", "/api/user", "/api/exports", "/api/imports", "/mvc/extract", "/mvc/import", "/api/collections", "/api/content", "/api/events", "/api/files", "/api/kit"]
+        "paths": ["/authenticate", "/api/logout", "/api/person", "/api/people", "/api/{sid}", "/mvc/person", "/api/groups", "/mvc/groups", "/api/user", "/api/exports", "/api/imports", "/mvc/extract", "/mvc/import", "/api/collections", "/api/content", "/api/events", "/api/files", "/api/kit", "/home", "/help", "/changelog"]
       }
     },
     "lessons": {
@@ -329,7 +329,7 @@
         "verify": "Open the calendar page and add an event."
       },
       "spring": {
-        "packages": ["mvc.slack"],
+        "packages": ["mvc.slack", "mvc.teamcalendar"],
         "paths": ["/api/calendar", "/mvc/calendar", "/slack"]
       }
     },
@@ -377,8 +377,8 @@
         "verify": "The analytics dashboard shows activity after users sign in."
       },
       "spring": {
-        "packages": ["mvc.analytics", "mvc.stats"],
-        "paths": ["/api/analytics", "/api/ocs-analytics", "/api/stats"]
+        "packages": ["mvc.analytics", "mvc.stats", "mvc.usage"],
+        "paths": ["/api/analytics", "/api/ocs-analytics", "/api/stats", "/api/usage"]
       }
     },
     "hallpass": {

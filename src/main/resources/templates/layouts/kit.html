@@ -1,0 +1,49 @@
+<!DOCTYPE HTML>
+<!-- The OCS-in-a-Kit Backend layout: light and dark mode, the shared navbar and the interactive dot-grid background.
+     The same look as the OCS-Kit-Flask backend's pages. A page uses it with layout:decorate="~{layouts/kit}" and fills
+     the "body" fragment (and optionally "style" and "script"). Older pages keep layouts/base.html and its dark style. -->
+<html xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+        // Light or dark: the choice kept by the navbar switch, else the system setting. Set here, before the page
+        // paints, so there is no flash of the other theme (see assets/kit/nav.css and theme.js).
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem("theme"); } catch (e) {}
+            if (theme !== "light" && theme !== "dark") {
+                theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            }
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <!-- Light and dark colours; after Bootstrap so they win -->
+    <link rel="stylesheet" th:href="@{/assets/kit/nav.css}">
+    <link rel="stylesheet" th:href="@{/assets/kit/theme.css}">
+    <style>
+        #page-background { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .navbar { position: static; z-index: 9999; }
+    </style>
+    <th:block layout:fragment="style" th:remove="tag"></th:block>
+    <link rel="icon" type="image/png" th:href="@{/assets/kit/favicon.png}">
+    <title layout:title-pattern="$CONTENT_TITLE | OCS Kit Backend">OCS Kit Backend</title>
+</head>
+
+<body>
+    <th:block th:replace="~{layouts/nav :: header}"></th:block>
+
+    <th:block layout:fragment="body"></th:block>
+
+    <canvas id="page-background" aria-hidden="true"></canvas>
+    <script th:src="@{/assets/kit/background.js}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+    <th:block layout:fragment="script" th:remove="tag"></th:block>
+</body>
+
+</html>
