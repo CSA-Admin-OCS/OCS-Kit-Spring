@@ -40,6 +40,10 @@ school-neutral copy of an upstream classroom project and ships as a Docker image
 - `security/`: cookie-based JWT. `POST /authenticate` sets the httpOnly `jwt_java_spring`
   cookie; `JwtRequestFilter` reads it on `/api/**`. `SecurityConfig` holds the endpoint access
   policy and CORS; `CookieFactory` builds every auth cookie.
+- `security/permissions/`: who may make each API request is `src/main/resources/permissions.json` (public, member, staff,
+  admin; `PermissionAuthorizationManager` enforces it on the API chain). A route in no list is refused, so add every new
+  `/api` route to the right list; `PermissionsFileTest` fails with the entry to add. Do not add `requestMatchers` rules
+  to `SecurityConfig` for API routes.
 - `mvc/<feature>/`: one package per feature, following JPA `@Entity` + `*JpaRepository` +
   `*ApiController` (REST under `/api`), with an optional `*ViewController` for Thymeleaf pages.
 - Hibernate uses globally quoted identifiers, so reserved words such as `groups` work as names.

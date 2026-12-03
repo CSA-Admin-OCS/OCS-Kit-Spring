@@ -126,6 +126,39 @@ in the admin UI and `/api/kit` change. New sign-ups get the active kit's `signup
 Seed accounts are only created on an empty database, from `KIT`; switching kits later neither
 creates nor renames accounts.
 
+### Permissions
+
+[`src/main/resources/permissions.json`](src/main/resources/permissions.json) is the one place that says who may
+make each API request. It is the same file format as the Flask backend's `permissions.json`: one flat list per level,
+and each entry is `METHOD /route`, written the way the controller maps it (`DELETE /api/person/{id}`).
+
+| Level | Who may make the request |
+|-------|--------------------------|
+| `public` | Anyone, signed in or not, on purpose (sign-in, sign-up, the kit and its brand) |
+| `member` | Any signed-in account (`ROLE_USER` or `ROLE_STUDENT`) |
+| `staff` | Staff and admin (`ROLE_TEACHER`, `ROLE_ADMIN`) |
+| `admin` | Admin only (`ROLE_ADMIN`) |
+| `unreviewed` | Anyone, because it always was open and nobody has decided it should not be. It is a to-do list: move each entry to the level it belongs at. |
+
+- **Levels add up.** Admin may make everything staff may, and staff everything a member may. An account that holds
+  several roles gets the highest level they give. A signed-in account with none of those roles (a service account)
+  reaches no more than someone who is not signed in.
+- **A route in no list is closed.** It is refused for everyone (401 when nobody is signed in, 403 otherwise), and the
+  403 names the entry to add, so a new route is never open by accident.
+- **The most specific route wins**, as in Spring MVC: a literal route beats one with a `{variable}`, which beats a `**`.
+  A trailing slash is a different route.
+- **`grants`** lets one authority make one request whatever its level. `POST /api/assignments/auto-create` grants
+  `ROLE_ASSIGNMENT_SYNC`, the Pages sync bot, and nothing else.
+- **`pinned`** lists requests nobody should be able to change from a website (sign-in), for the permissions page to come.
+- **Rules about one record stay in the controller.** "Only the creator may edit" needs the record, and a method's own
+  `@PreAuthorize` still applies on top of the file.
+- **This covers the JSON API** (`/api/**` and `/authenticate`). The Thymeleaf pages (`/mvc/**`) are still decided by
+  `MvcSecurityConfig`.
+
+To add a route, put it under the right level and run `./mvnw test`. `PermissionsFileTest` fails, naming the entry,
+when a controller route is not in the file, when an entry matches no route any more, or when a more specific entry
+covers a route instead of its own.
+
 ## Customizing features
 
 Three layers, later ones win (a kit applied at runtime replaces layers 1 and 2, see
@@ -201,7 +234,8 @@ seconds. An empty database is not a failure: `KIT`/`FEATURES` apply.
    path. Seed sample data in `ModelInit.seeds()` with the entity class, or with a runner in
    the package. Mark schema migrations that must always run with `@KitAlwaysRun`. Gate nav
    links with `th:if="${@kitFeatures.pathEnabled('/mvc/myfeature')}"`.
-4. Run `./mvnw test`. `KitCatalogValidationTest` fails if a package or endpoint is not mapped,
+4. Add each new `/api` route to the right list in `src/main/resources/permissions.json` (see [Permissions](#permissions)).
+5. Run `./mvnw test`. `KitCatalogValidationTest` fails if a package or endpoint is not mapped,
    if two features claim the same package or prefix, or if the catalog drifted from the
    canonical one.
 

@@ -21,6 +21,10 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.open.spring.security.permissions.PermissionAuthorizationManager;
+import com.open.spring.security.permissions.PermissionPolicy;
+
 import jakarta.servlet.http.HttpServletResponse;
 
 
@@ -41,13 +45,15 @@ import jakarta.servlet.http.HttpServletResponse;
  * - Rate Limiting: Applied via RateLimitFilter to prevent abuse
  * 
  * Endpoint Access Levels:
- * - permitAll(): Anyone can access (e.g., /authenticate, /api/person/create)
- * - hasAnyAuthority(...): Requires one of the specified roles (e.g., /api/people/**)
- * - hasAuthority("ROLE_ADMIN"): Requires admin role (e.g., DELETE /api/person/**)
- * - hasAnyAuthority(...): Requires one of the specified roles (e.g., /api/synergy/**)
+ * Who may make each request is written in src/main/resources/permissions.json, one flat list per
+ * level (public, member, staff, admin), and enforced by PermissionAuthorizationManager. It is the
+ * same file format as the Flask backend's permissions.json. A request that file does not list is
+ * refused for everyone, so a new route is never open by accident: add it to the right list.
+ * Rules about one record (only the creator may edit it) stay in the controller, and a method's own
+ * @PreAuthorize still applies on top.
  * 
  * IMPORTANT: 
- * - Keep authentication + account creation endpoints permitAll()
+ * - Keep authentication + account creation endpoints in the public list
  * - For MVC endpoint security (form-based login), see MvcSecurityConfig.java
  * 
  * Filter Chain Order:
@@ -74,7 +80,8 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
+            PermissionAuthorizationManager permissionAuthorizationManager) throws Exception {
 
         http
             .securityMatcher(new OrRequestMatcher(
@@ -91,146 +98,10 @@ public class SecurityConfig {
                 // request cache from creating a session to remember "where the user was going".
                 // On an API chain there is nowhere to go back to, so disable it outright.
                 .requestCache(cache -> cache.disable())
+                // Who may make each request is in permissions.json, not here: see PermissionPolicy.
                 .authorizeHttpRequests(auth -> auth
-
-                        // ========== AUTHENTICATION & USER MANAGEMENT ==========
-                        // Public endpoint - no authentication required, supports user login
-                        .requestMatchers(HttpMethod.OPTIONS, "/api/**", "/authenticate", "/run/**").permitAll()  // Allow only relevant CORS preflight requests
-                        .requestMatchers("/authenticate").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/authenticate").permitAll() // allow POST on auth
-                        // Kit info (which features are enabled) - public so frontends can adapt before login.
-                        // Changing features and reading setup status is admin-only.
-                        .requestMatchers("/api/kit/admin", "/api/kit/admin/**").hasAuthority("ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/kit").permitAll()
-                        // The site's brand (name, logo, welcome text) - public: the home page shows it to everyone.
-                        .requestMatchers(HttpMethod.GET, "/api/kit/brand").permitAll()
-                        // Admin-only writes are listed FIRST: rules are first-match-wins, and a
-                        // method-less permitAll on /api/person/create would otherwise also permit
-                        // DELETE and PUT on that path, shadowing the ROLE_ADMIN rules below.
-                        .requestMatchers(HttpMethod.DELETE, "/api/person/**").hasAuthority("ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/person/**").hasAuthority("ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/person/create").permitAll()
-                        // Public grades submission - no authentication required
-                        .requestMatchers(HttpMethod.POST, "/api/grades").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/grades/").permitAll()
-                        // updated so that it takes auth to actually hit endpoint
-                        .requestMatchers("/api/scraper/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // ← GIST CREATION ENDPOINTS - PUBLIC (NO AUTH)
-                        .requestMatchers(HttpMethod.POST, "/api/grades/create-gist").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/grades/create-gist/").permitAll()
-                        // ← GIST READ - PUBLIC (mirrors create-gist; a gist URL is
-                        //    already shareable, so reading one adds no exposure)
-                        .requestMatchers(HttpMethod.GET, "/api/grades/read-gist/**").permitAll()
-                        // ← MAKE DEBUGGER - PUBLIC (NO AUTH)
-                        .requestMatchers("/api/make/**").permitAll()
-                        // (DELETE/PUT /api/person/** are declared above, ahead of the create permit.)
-                        .requestMatchers(HttpMethod.GET, "/api/person/uid/**").permitAll()
-                        // Face biometric data:
-                        //   GET /faces  - teacher/admin only (scanner feed)
-                        //   POST /register - any authenticated user (self-service face enrollment)
-                        .requestMatchers(HttpMethod.POST, "/api/face/register/public", "/api/face/register/public/").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/face/faces").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/face/register").hasAnyAuthority("ROLE_USER", "ROLE_STUDENT", "ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers("/api/face/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-
-                        // All other /api/person/** and /api/people/** operations handled by default rule
-                        // ======================================================
-
-                        // ========== API ENDPOINTS (REQUIRE AT LEAST USER) ==========
-                        // Previously public endpoints now require authenticated roles
-                        .requestMatchers("/api/jokes/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // Pause Menu APIs should be public
-                        .requestMatchers("/api/pausemenu/**").permitAll()
-                        // Leaderboard should be public - displays scores without authentication
-                        .requestMatchers("/api/leaderboard/**").permitAll()
-                        // Frontend calls gamer score endpoint; make it public
-                        .requestMatchers("/api/gamer/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // ==========================================
-                        .requestMatchers("/api/exports/**").hasAuthority("ROLE_ADMIN")
-                        .requestMatchers("/api/imports/**").hasAuthority("ROLE_ADMIN")
-                        
-                        .requestMatchers("/api/content/**").hasAnyAuthority("ROLE_STUDENT", "ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers("/api/collections/**").hasAnyAuthority("ROLE_STUDENT", "ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers("/api/events/**").hasAnyAuthority("ROLE_STUDENT", "ROLE_TEACHER", "ROLE_ADMIN")
-                        // ========== SYNERGY (ROLE-BASED ACCESS, Legacy system) ==========
-                        // Specific endpoint with student/teacher/admin access
-                        .requestMatchers(HttpMethod.POST, "/api/synergy/grades/requests").hasAnyAuthority("ROLE_STUDENT", "ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/synergy/saigai/").hasAnyAuthority("ROLE_STUDENT", "ROLE_TEACHER", "ROLE_ADMIN")
-                        // Teacher and admin access for other POST operations
-                        .requestMatchers(HttpMethod.POST, "/api/synergy/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        // AI preferences endpoints require authenticated roles
-                        .requestMatchers(HttpMethod.POST, "/api/upai").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers(HttpMethod.GET, "/api/upai/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // ← GEMINI FRQ GRADING - authenticated role access
-                        .requestMatchers(HttpMethod.POST, "/api/gemini-frq/grade").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers(HttpMethod.POST, "/api/gemini-frq/grade/").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers(HttpMethod.GET, "/api/gemini-frq/grade/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // Admin access for certificates + quests
-                        .requestMatchers(HttpMethod.POST, "/api/quests/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/quests/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/quests/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        
-
-                        .requestMatchers(HttpMethod.POST, "/api/certificates/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/certificates/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/certificates/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/user-certificates/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/user-certificates/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
-                        // =================================================
-
-                        // ========== LEGACY API ENDPOINTS (NOW AUTHENTICATED) ==========
-                        // These endpoints now require authenticated roles
-                        .requestMatchers("/api/analytics/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/grades**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/plant/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/groups/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/grade-prediction/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/admin-evaluation/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/grades/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/progress/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/calendar/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // Chat APIs - require authentication
-                        .requestMatchers("/api/chat/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // Email send API - require authentication (sends via Gmail SMTP)
-                        .requestMatchers("/api/email/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        .requestMatchers("/api/files/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // Sprint dates - GET requires authenticated roles
-                        .requestMatchers(HttpMethod.GET, "/api/sprint-dates/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // User preferences - requires authentication (handled by default rule)
-                        // ================================================================================
-
-                        // ========== CHALLENGE SUBMISSION ==========
-                        // Code runner challenge submissions - requires authentication
-                        .requestMatchers(HttpMethod.POST, "/api/challenge-submission/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // ==========================================
-
-                        // ========== ASSIGNMENT CREATOR SYNC ==========
-                        // auto-create is how Pages frontmatter reaches Spring. The trusted Pages bot
-                        // is provisioned with ROLE_ASSIGNMENT_SYNC and nothing else, so it is listed
-                        // here to reach this one endpoint; the default /api/** rule below still keeps
-                        // it out of everything else. ROLE_ASSIGNMENT_SYNC is never granted to students
-                        // or teachers - only that bot account may set assignment creators.
-                        .requestMatchers(HttpMethod.POST, "/api/assignments/auto-create")
-                            .hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT", "ROLE_ASSIGNMENT_SYNC")
-                        // =============================================
-
-                        // ========== ASSIGNMENT SUBMISSION ==========
-                        // Assignment text/link submissions - public (student identity passed in payload)
-                        .requestMatchers(HttpMethod.POST, "/api/submissions/**").permitAll()
-                        // Assignment file uploads - public (student identity passed in multipart fields)
-                        .requestMatchers(HttpMethod.POST, "/api/assignment-submissions/upload").permitAll()
-                        // ==========================================
-
-                        // ========== OCS ANALYTICS ==========
-                        // OCS Analytics endpoints - require authentication to associate data with user
-                        .requestMatchers("/api/ocs-analytics/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // ===================================
-
-                        // ========== DEFAULT: ALL OTHER API ENDPOINTS ==========
-                        // Secure by default - any endpoint not explicitly listed above requires authentication
-                        .requestMatchers("/api/**").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-                        // ======================================================
-                       
+                        .requestMatchers(HttpMethod.OPTIONS, "/api/**", "/authenticate").permitAll()  // CORS preflight
+                        .anyRequest().access(permissionAuthorizationManager)
                 )
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(jwtAuthenticationEntryPoint)
@@ -238,7 +109,12 @@ public class SecurityConfig {
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType("application/json");
                             response.setCharacterEncoding("UTF-8");
-                            response.getWriter().write("{\"error\":\"Forbidden\",\"message\":\"You do not have permission to access this resource.\"}");
+                            // A request that permissions.json does not list says which entry to add.
+                            Object why = request.getAttribute(PermissionAuthorizationManager.REFUSAL);
+                            Map<String, String> body = new LinkedHashMap<>();
+                            body.put("error", "Forbidden");
+                            body.put("message", why instanceof String text ? text : "You do not have permission to access this resource.");
+                            response.getWriter().write(new ObjectMapper().writeValueAsString(body));
                             response.getWriter().flush();
                         }))
 
@@ -251,35 +127,10 @@ public class SecurityConfig {
         return http.build();
     }
 
-    @Bean(name = "apiEndpointRolePolicy")
-    public Map<String, String> apiEndpointRolePolicy() {
-        Map<String, String> policy = new LinkedHashMap<>();
-        policy.put("/authenticate", "permitAll");
-        policy.put("POST /authenticate", "permitAll");
-        policy.put("GET /api/kit", "permitAll");
-        policy.put("GET /api/kit/brand", "permitAll");
-        policy.put("/api/kit/admin/**", "ROLE_ADMIN");
-        policy.put("/api/person/create", "permitAll");
-        policy.put("/api/person/create/", "permitAll");
-        policy.put("POST /api/person/create", "permitAll");
-        policy.put("POST /api/grades", "permitAll");
-        policy.put("POST /api/grades/", "permitAll");
-        policy.put("DELETE /api/person/**", "ROLE_ADMIN");
-        policy.put("PUT /api/person/**", "ROLE_ADMIN");
-        policy.put("GET /api/person/uid/**", "permitAll");
-        // Face biometric endpoints
-        policy.put("POST /api/face/register/public", "permitAll");
-        policy.put("GET /api/face/faces", "ROLE_TEACHER|ROLE_ADMIN");
-        policy.put("POST /api/face/register", "ROLE_USER|ROLE_STUDENT|ROLE_TEACHER|ROLE_ADMIN");
-        policy.put("/api/face/**", "ROLE_TEACHER|ROLE_ADMIN");
-        policy.put("POST /api/assignment-submissions/upload", "permitAll");
-        policy.put("POST /api/assignments/auto-create", "ROLE_USER|ROLE_ADMIN|ROLE_TEACHER|ROLE_STUDENT|ROLE_ASSIGNMENT_SYNC");
-        policy.put("/api/pausemenu/**", "permitAll");
-        policy.put("/api/leaderboard/**", "permitAll");
-        policy.put("/api/exports/**", "ROLE_ADMIN");
-        policy.put("/api/imports/**", "ROLE_ADMIN");
-        policy.put("/api/**", "ROLE_USER|ROLE_ADMIN|ROLE_TEACHER|ROLE_STUDENT");
-        return Map.copyOf(policy);
+    /** Decides every API request from permissions.json. Startup fails, naming each problem, if the file is unusable. */
+    @Bean
+    public PermissionAuthorizationManager permissionAuthorizationManager() {
+        return new PermissionAuthorizationManager(PermissionPolicy.load());
     }
 
     @Bean
