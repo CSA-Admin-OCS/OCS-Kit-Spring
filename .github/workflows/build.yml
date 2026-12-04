@@ -24,7 +24,11 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Unit tests
-        run: chmod +x mvnw && ./mvnw -B test
+        # KitSwitchApiTest boots a web context, and startup refuses to run without
+        # JWT_SECRET; a throwaway per-run value is enough for tests.
+        run: |
+          chmod +x mvnw
+          JWT_SECRET="$(openssl rand -base64 48)" ./mvnw -B test
 
   image:
     needs: test
