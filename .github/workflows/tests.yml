@@ -20,4 +20,5 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - run: ./mvnw -B test
+      # The app refuses to start without a JWT secret; give the tests a throwaway one
+      - run: JWT_SECRET="$(openssl rand -base64 48)" ./mvnw -B test
