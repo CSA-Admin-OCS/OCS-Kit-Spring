@@ -244,6 +244,7 @@ public class StatsController {
     private Double requestGradeFromGemini(String question, String response) throws Exception {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("x-goog-api-key", geminiApiKey);
 
         String prompt = "Grade the student's response to the question on a numeric scale between 0.55 and 0.9 inclusive. If there are multiple questions given, they will given be numbered in an ordered list. The responses will also be given in an ordered list. You will need to grade each response individually then give provide the average grade in the numeric grading scale from 0.55 to 0.9, inclusive." +
                 "No explanation. Return ONLY the numeric grade. \nQuestion: " + question + "\nResponse: " + response;
@@ -257,7 +258,7 @@ public class StatsController {
         String payload = objectMapper.writeValueAsString(requestBody);
 
         HttpEntity<String> requestEntity = new HttpEntity<>(payload, headers);
-        ResponseEntity<String> geminiResponse = restTemplate.postForEntity(GEMINI_API_URL + "?key=" + geminiApiKey, requestEntity, String.class);
+        ResponseEntity<String> geminiResponse = restTemplate.postForEntity(GEMINI_API_URL, requestEntity, String.class);
 
         if (!geminiResponse.getStatusCode().is2xxSuccessful() || geminiResponse.getBody() == null) {
             throw new IllegalStateException("Gemini API call failed");

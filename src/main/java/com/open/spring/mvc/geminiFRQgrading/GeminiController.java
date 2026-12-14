@@ -21,7 +21,7 @@ import org.springframework.web.client.RestTemplate;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import io.github.cdimascio.dotenv.Dotenv;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -33,9 +33,11 @@ public class GeminiController {
     @Autowired
     private GeminiRepository geminiRepository;
 
-    private final Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
-    private final String geminiApiKey = dotenv.get("GEMINI_API_KEY");
-    private final String geminiApiUrl = dotenv.get("GEMINI_API_URL");
+    // Defaults live in application.properties; GEMINI_API_KEY / GEMINI_API_URL in .env override them
+    @Value("${gemini.api.key:}")
+    private String geminiApiKey;
+    @Value("${gemini.api.url}")
+    private String geminiApiUrl;
 
     @Data
     @NoArgsConstructor
@@ -50,6 +52,9 @@ public class GeminiController {
     @PreAuthorize("hasAnyAuthority('ROLE_USER', 'ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_STUDENT')")
     public ResponseEntity<?> grade(@RequestBody GradeRequest request) {
         try {
+            if (geminiApiKey == null || geminiApiKey.isBlank()) {
+                return ResponseEntity.status(503).body(Map.of("error", "Gemini API key not configured"));
+            }
             String question = request.getQuestion();
             String answer = request.getAnswer();
 
@@ -90,9 +95,10 @@ public class GeminiController {
             // Prepare request
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("x-goog-api-key", geminiApiKey);
 
             HttpEntity<String> httpRequest = new HttpEntity<>(jsonPayload, headers);
-            String fullUrl = geminiApiUrl + "?key=" + geminiApiKey;
+            String fullUrl = geminiApiUrl;
 
             // Send POST request to Gemini API
             RestTemplate restTemplate = new RestTemplate();
