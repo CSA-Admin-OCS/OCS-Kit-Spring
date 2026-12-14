@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
-import io.github.cdimascio.dotenv.Dotenv;
+import org.springframework.beans.factory.annotation.Value;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
@@ -24,9 +24,11 @@ import lombok.NoArgsConstructor;
 @RequestMapping("/api/upai")
 public class UserPreferencesAIController {
 
-    private final Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
-    private final String geminiApiKey = dotenv.get("GEMINI_API_KEY");
-    private final String geminiApiUrl = dotenv.get("GEMINI_API_URL");
+    // Defaults live in application.properties; GEMINI_API_KEY / GEMINI_API_URL in .env override them
+    @Value("${gemini.api.key:}")
+    private String geminiApiKey;
+    @Value("${gemini.api.url}")
+    private String geminiApiUrl;
     
     private void validateApiConfig() throws IllegalStateException {
         if (geminiApiKey == null || geminiApiKey.isEmpty()) {
@@ -88,9 +90,10 @@ public class UserPreferencesAIController {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("x-goog-api-key", geminiApiKey);
 
             HttpEntity<String> httpRequest = new HttpEntity<>(jsonPayload, headers);
-            String fullUrl = geminiApiUrl + "?key=" + geminiApiKey;
+            String fullUrl = geminiApiUrl;
 
             RestTemplate restTemplate = new RestTemplate();
             String geminiBody = null;
@@ -139,7 +142,7 @@ public class UserPreferencesAIController {
         } catch (HttpClientErrorException.TooManyRequests e) {
             return ResponseEntity.status(429).body(Map.of("error", "Gemini quota exceeded. Please try again later."));
         } catch (IllegalStateException e) {
-            return ResponseEntity.status(500).body(Map.of("error", "Configuration error: " + e.getMessage()));
+            return ResponseEntity.status(503).body(Map.of("error", "Configuration error: " + e.getMessage()));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("error", "Internal server error: " + e.getMessage()));

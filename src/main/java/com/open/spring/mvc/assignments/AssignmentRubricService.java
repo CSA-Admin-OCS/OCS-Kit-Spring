@@ -124,9 +124,10 @@ public class AssignmentRubricService {
                 "contents", List.of(Map.of("parts", List.of(part))),
                 "generationConfig", Map.of("temperature", 0.3));
         String requestBodyJson = objectMapper.writeValueAsString(requestBody);
-        HttpRequest request = HttpRequest.newBuilder(URI.create(geminiApiUrl + "?key=" + geminiApiKey))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(geminiApiUrl))
                 .timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/json")
+                .header("x-goog-api-key", geminiApiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(requestBodyJson))
                 .build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

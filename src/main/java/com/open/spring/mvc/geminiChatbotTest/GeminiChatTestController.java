@@ -15,7 +15,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.github.cdimascio.dotenv.Dotenv;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -24,9 +24,11 @@ import lombok.NoArgsConstructor;
 @RequestMapping("/api/chatbot")
 public class GeminiChatTestController {
 
-    private final Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
-    private final String geminiApiKey = dotenv.get("GEMINI_API_KEY");
-    private final String geminiApiUrl = dotenv.get("GEMINI_API_URL");
+    // Defaults live in application.properties; GEMINI_API_KEY / GEMINI_API_URL in .env override them
+    @Value("${gemini.api.key:}")
+    private String geminiApiKey;
+    @Value("${gemini.api.url}")
+    private String geminiApiUrl;
 
     @Data
     @NoArgsConstructor
@@ -45,6 +47,12 @@ public class GeminiChatTestController {
     @PostMapping("/chat")
     public ResponseEntity<?> chat(@RequestBody(required = false) ChatRequest request) {
         try {
+            if (geminiApiKey == null || geminiApiKey.isBlank()) {
+                return ResponseEntity.status(503).body(Map.of("error", "Gemini API key not configured"));
+            }
+            if (request == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Missing userId or message"));
+            }
             String userId = request.getUserId();
             String message = request.getMessage();
 
@@ -69,9 +77,10 @@ public class GeminiChatTestController {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("x-goog-api-key", geminiApiKey);
 
             HttpEntity<String> httpRequest = new HttpEntity<>(jsonPayload, headers);
-            String fullUrl = geminiApiUrl + "?key=" + geminiApiKey;
+            String fullUrl = geminiApiUrl;
 
             RestTemplate restTemplate = new RestTemplate();
             ResponseEntity<String> response = restTemplate.exchange(fullUrl, HttpMethod.POST, httpRequest, String.class);

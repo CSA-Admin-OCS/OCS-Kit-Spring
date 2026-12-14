@@ -450,9 +450,10 @@ public class AssignmentAiGradingService {
                 "temperature", 0.2));
         String requestBodyJson = objectMapper.writeValueAsString(requestBody);
         for (int attempt = 0; attempt < MAX_GEMINI_ATTEMPTS; attempt++) {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(geminiApiUrl + "?key=" + geminiApiKey))
+            HttpRequest request = HttpRequest.newBuilder(URI.create(geminiApiUrl))
                     .timeout(GEMINI_REQUEST_TIMEOUT)
                     .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", geminiApiKey)
                     .POST(HttpRequest.BodyPublishers.ofString(requestBodyJson))
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

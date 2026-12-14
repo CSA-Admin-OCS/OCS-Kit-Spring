@@ -204,10 +204,14 @@ public class GeminiFeedbackService {
     }
 
     private String callGeminiAPI(String prompt) throws Exception {
-        String url = apiUrl + "?key=" + apiKey;
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException("Gemini API key not configured");
+        }
+        String url = apiUrl;
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("x-goog-api-key", apiKey);
 
         Map<String, Object> requestBody = new HashMap<>();
 
